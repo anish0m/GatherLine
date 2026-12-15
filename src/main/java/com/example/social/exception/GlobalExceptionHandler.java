@@ -28,6 +28,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(exception.getMessage()));
     }
 
+    @ExceptionHandler(DuplicateFollowException.class)
+    ResponseEntity<ApiError> handleDuplicateFollow(DuplicateFollowException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(exception.getMessage()));
+    }
+
     @ExceptionHandler(NoResourceFoundException.class)
     ResponseEntity<ApiError> handleMissingResource() {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError("Resource not found"));
@@ -36,6 +41,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(UserNotFoundException.class)
     ResponseEntity<ApiError> handleMissingUser(UserNotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(exception.getMessage()));
+    }
+
+    @ExceptionHandler(PostNotFoundException.class)
+    ResponseEntity<ApiError> handleMissingPost(PostNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(exception.getMessage()));
+    }
+
+    @ExceptionHandler(FollowNotFoundException.class)
+    ResponseEntity<ApiError> handleMissingFollow(FollowNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(exception.getMessage()));
+    }
+
+    @ExceptionHandler(ForbiddenOperationException.class)
+    ResponseEntity<ApiError> handleForbidden(ForbiddenOperationException exception) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ApiError(exception.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)
