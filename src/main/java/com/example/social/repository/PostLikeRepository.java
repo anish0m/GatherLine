@@ -12,4 +12,7 @@ public interface PostLikeRepository extends JpaRepository<PostLike, PostLikeId> 
 
     @Query("select count(postLike) from PostLike postLike where postLike.id.postId = :postId")
     long countLikesByPostId(@Param("postId") Long postId);
+
+    @Query("select count(postLike) from PostLike postLike where postLike.post.author.id = :authorId")
+    long countLikesReceivedByAuthorId(@Param("authorId") Long authorId);
 }
