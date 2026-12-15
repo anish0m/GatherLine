@@ -53,4 +53,8 @@ public class Comment {
     public String getText() {
         return text;
     }
+
+    public void changeText(String text) {
+        this.text = text;
+    }
 }

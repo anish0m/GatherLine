@@ -63,6 +63,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(exception.getMessage()));
     }
 
+    @ExceptionHandler(CommentNotFoundException.class)
+    ResponseEntity<ApiError> handleMissingComment(CommentNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(exception.getMessage()));
+    }
+
     @ExceptionHandler(ForbiddenOperationException.class)
     ResponseEntity<ApiError> handleForbidden(ForbiddenOperationException exception) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ApiError(exception.getMessage()));

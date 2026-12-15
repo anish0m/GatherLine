@@ -3,11 +3,13 @@ package com.example.social;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.social.entity.User;
+import com.example.social.repository.CommentRepository;
 import com.example.social.repository.FollowRepository;
 import com.example.social.repository.PostLikeRepository;
 import com.example.social.repository.PostRepository;
@@ -52,10 +54,14 @@ class UserRegistrationSecurityIntegrationTest {
     private PostRepository postRepository;
 
     @Autowired
+    private CommentRepository commentRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void cleanUsers() {
+        commentRepository.deleteAll();
         postLikeRepository.deleteAll();
         postRepository.deleteAll();
         followRepository.deleteAll();
@@ -211,6 +217,94 @@ class UserRegistrationSecurityIntegrationTest {
                         .with(httpBasic("bob", "Password123"))
                         .header("X-Requested-With", "REST-Client"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void commentsAreScopedAndOwnerOnlyWithDeletedPostProtection() throws Exception {
+        register("alice@example.test", "alice");
+        register("bob@example.test", "bob");
+        register("carol@example.test", "carol");
+        Long alicePostId = createPost("alice", "Alice post");
+        Long bobPostId = createPost("bob", "Bob post");
+
+        mockMvc.perform(post("/posts/{id}/comments", alicePostId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Bob comment\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/posts/{id}/comments", alicePostId)
+                        .with(httpBasic("carol", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Carol comment\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/posts/{id}/comments", bobPostId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Bob second comment\"}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/posts/{id}/comments", alicePostId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(2)));
+        mockMvc.perform(get("/posts/{id}/comments", bobPostId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(1)));
+
+        Long bobCommentId = commentRepository.findAllByPostId(alicePostId).stream()
+                .filter(comment -> comment.getAuthor().getId().equals(userRepository.findByUsername("bob").orElseThrow().getId()))
+                .findFirst()
+                .orElseThrow()
+                .getId();
+        mockMvc.perform(patch("/comments/{id}", bobCommentId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Updated comment\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.text").value("Updated comment"));
+        mockMvc.perform(patch("/comments/{id}", bobCommentId)
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Unauthorized\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/comments/{id}", bobCommentId)
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/comments/{id}", bobCommentId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isNoContent());
+
+        Long deletedPostId = createPost("alice", "Deleted post");
+        mockMvc.perform(delete("/posts/{id}", deletedPostId)
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/posts/{id}/comments", deletedPostId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Too late\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    private Long createPost(String username, String text) throws Exception {
+        mockMvc.perform(post("/posts")
+                        .with(httpBasic(username, "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"" + text + "\"}"))
+                .andExpect(status().isCreated());
+        return postRepository.findAll().stream()
+                .filter(post -> post.getText().equals(text))
+                .findFirst()
+                .orElseThrow()
+                .getId();
     }
 
     private void register(String email, String username) throws Exception {
