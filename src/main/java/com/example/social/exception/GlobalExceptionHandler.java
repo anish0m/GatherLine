@@ -33,6 +33,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError("Resource not found"));
     }
 
+    @ExceptionHandler(UserNotFoundException.class)
+    ResponseEntity<ApiError> handleMissingUser(UserNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(exception.getMessage()));
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> handleUnexpectedException() {
         return ResponseEntity.internalServerError().body(new ApiError("Internal server error"));
