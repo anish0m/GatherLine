@@ -54,4 +54,8 @@ public class Post {
     public Instant getCreatedAt() {
         return createdAt;
     }
+
+    public void changeText(String text) {
+        this.text = text;
+    }
 }
