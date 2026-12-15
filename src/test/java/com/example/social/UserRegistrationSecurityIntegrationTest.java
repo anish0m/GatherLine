@@ -122,6 +122,31 @@ class UserRegistrationSecurityIntegrationTest {
     }
 
     @Test
+    void mutationGuardRejectsMissingHeaderAndOriginWithoutPersistingChanges() throws Exception {
+        register("alice@example.test", "alice");
+
+        mockMvc.perform(post("/posts")
+                        .with(httpBasic("alice", "Password123"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Rejected without guard header\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message")
+                        .value("State-changing requests require X-Requested-With: REST-Client"));
+        org.assertj.core.api.Assertions.assertThat(postRepository.count()).isZero();
+
+        mockMvc.perform(post("/posts")
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .header("Origin", "https://untrusted.example")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Rejected with origin\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message")
+                        .value("Cross-origin state-changing requests are not allowed"));
+        org.assertj.core.api.Assertions.assertThat(postRepository.count()).isZero();
+    }
+
+    @Test
     void retrievesPublicUserByIdWithoutCredentialFields() throws Exception {
         register("alice@example.test", "alice");
         User user = userRepository.findByUsername("alice").orElseThrow();
