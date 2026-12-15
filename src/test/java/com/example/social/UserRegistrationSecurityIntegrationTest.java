@@ -449,6 +449,15 @@ class UserRegistrationSecurityIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(postLikeRepository.countLikesReceivedByAuthorId(aliceId))
                 .isEqualTo(3);
         org.assertj.core.api.Assertions.assertThat(postRepository.countByAuthorId(carolId)).isZero();
+
+        mockMvc.perform(get("/users/{id}/summary", aliceId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalPosts").value(2))
+                .andExpect(jsonPath("$.totalFollowers").value(2))
+                .andExpect(jsonPath("$.totalFollowing").value(1))
+                .andExpect(jsonPath("$.totalLikesReceived").value(3));
+        mockMvc.perform(get("/users/{id}/summary", 999999L))
+                .andExpect(status().isNotFound());
     }
 
     private Long createPost(String username, String text) throws Exception {
