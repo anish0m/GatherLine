@@ -22,6 +22,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError("Request conflicts with existing data"));
     }
 
+    @ExceptionHandler(DuplicateUserException.class)
+    ResponseEntity<ApiError> handleDuplicateUser(DuplicateUserException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(exception.getMessage()));
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> handleUnexpectedException() {
         return ResponseEntity.internalServerError().body(new ApiError("Internal server error"));

@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.social.dto.UserRegistrationRequest;
 import com.example.social.dto.UserRegistrationResponse;
 import com.example.social.entity.User;
+import com.example.social.exception.DuplicateUserException;
 import com.example.social.repository.UserRepository;
 
 @Service
@@ -25,6 +26,13 @@ public class UserService implements UserDetailsService {
 
     @Transactional
     public UserRegistrationResponse register(UserRegistrationRequest request) {
+        if (userRepository.existsByEmail(request.email())) {
+            throw new DuplicateUserException("Email is already registered");
+        }
+        if (userRepository.existsByUsername(request.username())) {
+            throw new DuplicateUserException("Username is already registered");
+        }
+
         User user = new User(
                 request.name(),
                 request.email(),
