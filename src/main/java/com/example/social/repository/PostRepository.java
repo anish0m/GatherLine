@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
 
+    long countByAuthorId(Long authorId);
+
     @Query("""
             select post from Post post
             where exists (

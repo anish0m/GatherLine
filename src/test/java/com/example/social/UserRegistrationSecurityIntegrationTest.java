@@ -404,6 +404,53 @@ class UserRegistrationSecurityIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void profileAggregateQueriesCountPostsFollowersFollowingAndReceivedLikesIndependently() throws Exception {
+        register("alice@example.test", "alice");
+        register("bob@example.test", "bob");
+        register("carol@example.test", "carol");
+        Long aliceId = userRepository.findByUsername("alice").orElseThrow().getId();
+        Long bobId = userRepository.findByUsername("bob").orElseThrow().getId();
+        Long carolId = userRepository.findByUsername("carol").orElseThrow().getId();
+
+        Long alicePostOne = createPost("alice", "Alice post one");
+        Long alicePostTwo = createPost("alice", "Alice post two");
+        createPost("bob", "Bob post");
+
+        mockMvc.perform(post("/users/{id}/follow", aliceId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/users/{id}/follow", aliceId)
+                        .with(httpBasic("carol", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/users/{id}/follow", bobId)
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/posts/{id}/likes", alicePostOne)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/posts/{id}/likes", alicePostOne)
+                        .with(httpBasic("carol", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/posts/{id}/likes", alicePostTwo)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+
+        org.assertj.core.api.Assertions.assertThat(postRepository.countByAuthorId(aliceId)).isEqualTo(2);
+        org.assertj.core.api.Assertions.assertThat(followRepository.countByIdFollowedId(aliceId)).isEqualTo(2);
+        org.assertj.core.api.Assertions.assertThat(followRepository.countByIdFollowerId(aliceId)).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(postLikeRepository.countLikesReceivedByAuthorId(aliceId))
+                .isEqualTo(3);
+        org.assertj.core.api.Assertions.assertThat(postRepository.countByAuthorId(carolId)).isZero();
+    }
+
     private Long createPost(String username, String text) throws Exception {
         mockMvc.perform(post("/posts")
                         .with(httpBasic(username, "Password123"))
