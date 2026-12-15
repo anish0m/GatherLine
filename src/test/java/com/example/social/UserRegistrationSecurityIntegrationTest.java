@@ -88,6 +88,28 @@ class UserRegistrationSecurityIntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void retrievesPublicUserByIdWithoutCredentialFields() throws Exception {
+        register("alice@example.test", "alice");
+        User user = userRepository.findByUsername("alice").orElseThrow();
+
+        mockMvc.perform(get("/users/{id}", user.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(user.getId().intValue()))
+                .andExpect(jsonPath("$.name").value("Alice"))
+                .andExpect(jsonPath("$.username").value("alice"))
+                .andExpect(jsonPath("$.email").doesNotExist())
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+    }
+
+    @Test
+    void returnsNotFoundForUnknownUserId() throws Exception {
+        mockMvc.perform(get("/users/{id}", 999999L))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("User not found: 999999"));
+    }
+
     private void register(String email, String username) throws Exception {
         mockMvc.perform(post("/users")
                         .header("X-Requested-With", "REST-Client")
