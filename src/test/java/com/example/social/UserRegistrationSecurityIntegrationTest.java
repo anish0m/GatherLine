@@ -293,6 +293,47 @@ class UserRegistrationSecurityIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void deletingPostCascadesLikesAndCommentsAfterTransactionCommits() throws Exception {
+        register("alice@example.test", "alice");
+        register("bob@example.test", "bob");
+        register("carol@example.test", "carol");
+        Long postId = createPost("alice", "Post with engagement");
+
+        mockMvc.perform(post("/posts/{id}/likes", postId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/posts/{id}/likes", postId)
+                        .with(httpBasic("carol", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/posts/{id}/comments", postId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"First comment\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/posts/{id}/comments", postId)
+                        .with(httpBasic("carol", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Second comment\"}"))
+                .andExpect(status().isCreated());
+
+        org.assertj.core.api.Assertions.assertThat(postLikeRepository.countLikesByPostId(postId)).isEqualTo(2);
+        org.assertj.core.api.Assertions.assertThat(commentRepository.findAllByPostId(postId)).hasSize(2);
+
+        mockMvc.perform(delete("/posts/{id}", postId)
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isNoContent());
+
+        org.assertj.core.api.Assertions.assertThat(postRepository.findById(postId)).isEmpty();
+        org.assertj.core.api.Assertions.assertThat(postLikeRepository.countLikesByPostId(postId)).isZero();
+        org.assertj.core.api.Assertions.assertThat(commentRepository.findAllByPostId(postId)).isEmpty();
+    }
+
     private Long createPost(String username, String text) throws Exception {
         mockMvc.perform(post("/posts")
                         .with(httpBasic(username, "Password123"))
