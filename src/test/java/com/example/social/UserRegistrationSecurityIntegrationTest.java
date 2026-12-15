@@ -110,7 +110,7 @@ class UserRegistrationSecurityIntegrationTest {
                 .isTrue();
 
         mockMvc.perform(get("/feed").with(httpBasic("alice", "Password123")))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
 
         mockMvc.perform(get("/feed").with(httpBasic("alice", "WrongPassword")))
                 .andExpect(status().isUnauthorized());
@@ -361,6 +361,47 @@ class UserRegistrationSecurityIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(page.getContent())
                 .extracting(Post::getId)
                 .containsExactly(bobNewer.getId(), bobOlder.getId());
+    }
+
+    @Test
+    void feedMapsPagesAndRequiresAuthenticatedActor() throws Exception {
+        register("actor@example.test", "actor");
+        register("bob@example.test", "bob");
+        Long bobId = userRepository.findByUsername("bob").orElseThrow().getId();
+        mockMvc.perform(post("/users/{id}/follow", bobId)
+                        .with(httpBasic("actor", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        createPost("bob", "Feed post one");
+        createPost("bob", "Feed post two");
+        createPost("bob", "Feed post three");
+
+        mockMvc.perform(get("/feed")
+                        .with(httpBasic("actor", "Password123"))
+                        .param("page", "0")
+                        .param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.content", org.hamcrest.Matchers.hasSize(2)));
+        mockMvc.perform(get("/feed")
+                        .with(httpBasic("actor", "Password123"))
+                        .param("page", "1")
+                        .param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", org.hamcrest.Matchers.hasSize(1)));
+        mockMvc.perform(get("/feed").param("page", "0").param("size", "2"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/feed")
+                        .with(httpBasic("actor", "Password123"))
+                        .param("page", "-1"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/feed")
+                        .with(httpBasic("actor", "Password123"))
+                        .param("size", "101"))
+                .andExpect(status().isBadRequest());
     }
 
     private Long createPost(String username, String text) throws Exception {
