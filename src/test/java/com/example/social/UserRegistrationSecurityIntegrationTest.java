@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.social.entity.User;
+import com.example.social.entity.Follow;
+import com.example.social.entity.Post;
 import com.example.social.repository.CommentRepository;
 import com.example.social.repository.FollowRepository;
 import com.example.social.repository.PostLikeRepository;
@@ -23,6 +25,10 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+
+import java.time.Instant;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -104,7 +110,7 @@ class UserRegistrationSecurityIntegrationTest {
                 .isTrue();
 
         mockMvc.perform(get("/feed").with(httpBasic("alice", "Password123")))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
 
         mockMvc.perform(get("/feed").with(httpBasic("alice", "WrongPassword")))
                 .andExpect(status().isUnauthorized());
@@ -332,6 +338,70 @@ class UserRegistrationSecurityIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(postRepository.findById(postId)).isEmpty();
         org.assertj.core.api.Assertions.assertThat(postLikeRepository.countLikesByPostId(postId)).isZero();
         org.assertj.core.api.Assertions.assertThat(commentRepository.findAllByPostId(postId)).isEmpty();
+    }
+
+    @Test
+    void feedRepositoryUsesCurrentFollowsAndDeterministicDescendingOrder() throws Exception {
+        register("actor@example.test", "actor");
+        register("bob@example.test", "bob");
+        register("carol@example.test", "carol");
+        User actor = userRepository.findByUsername("actor").orElseThrow();
+        User bob = userRepository.findByUsername("bob").orElseThrow();
+        User carol = userRepository.findByUsername("carol").orElseThrow();
+        followRepository.save(new Follow(actor, bob));
+
+        Instant newest = Instant.parse("2026-01-02T00:00:00Z");
+        Instant older = Instant.parse("2026-01-01T00:00:00Z");
+        Post bobOlder = postRepository.save(new Post(bob, "Bob older", older));
+        Post bobNewer = postRepository.save(new Post(bob, "Bob newer", newest));
+        postRepository.save(new Post(carol, "Carol excluded", newest));
+
+        Page<Post> page = postRepository.findFeedByActorId(actor.getId(), PageRequest.of(0, 20));
+
+        org.assertj.core.api.Assertions.assertThat(page.getContent())
+                .extracting(Post::getId)
+                .containsExactly(bobNewer.getId(), bobOlder.getId());
+    }
+
+    @Test
+    void feedMapsPagesAndRequiresAuthenticatedActor() throws Exception {
+        register("actor@example.test", "actor");
+        register("bob@example.test", "bob");
+        Long bobId = userRepository.findByUsername("bob").orElseThrow().getId();
+        mockMvc.perform(post("/users/{id}/follow", bobId)
+                        .with(httpBasic("actor", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        createPost("bob", "Feed post one");
+        createPost("bob", "Feed post two");
+        createPost("bob", "Feed post three");
+
+        mockMvc.perform(get("/feed")
+                        .with(httpBasic("actor", "Password123"))
+                        .param("page", "0")
+                        .param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.content", org.hamcrest.Matchers.hasSize(2)));
+        mockMvc.perform(get("/feed")
+                        .with(httpBasic("actor", "Password123"))
+                        .param("page", "1")
+                        .param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", org.hamcrest.Matchers.hasSize(1)));
+        mockMvc.perform(get("/feed").param("page", "0").param("size", "2"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/feed")
+                        .with(httpBasic("actor", "Password123"))
+                        .param("page", "-1"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/feed")
+                        .with(httpBasic("actor", "Password123"))
+                        .param("size", "101"))
+                .andExpect(status().isBadRequest());
     }
 
     private Long createPost(String username, String text) throws Exception {
