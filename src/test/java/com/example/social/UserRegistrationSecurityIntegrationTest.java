@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.social.entity.User;
+import com.example.social.entity.Follow;
+import com.example.social.entity.Post;
 import com.example.social.repository.CommentRepository;
 import com.example.social.repository.FollowRepository;
 import com.example.social.repository.PostLikeRepository;
@@ -23,6 +25,10 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+
+import java.time.Instant;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -332,6 +338,29 @@ class UserRegistrationSecurityIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(postRepository.findById(postId)).isEmpty();
         org.assertj.core.api.Assertions.assertThat(postLikeRepository.countLikesByPostId(postId)).isZero();
         org.assertj.core.api.Assertions.assertThat(commentRepository.findAllByPostId(postId)).isEmpty();
+    }
+
+    @Test
+    void feedRepositoryUsesCurrentFollowsAndDeterministicDescendingOrder() throws Exception {
+        register("actor@example.test", "actor");
+        register("bob@example.test", "bob");
+        register("carol@example.test", "carol");
+        User actor = userRepository.findByUsername("actor").orElseThrow();
+        User bob = userRepository.findByUsername("bob").orElseThrow();
+        User carol = userRepository.findByUsername("carol").orElseThrow();
+        followRepository.save(new Follow(actor, bob));
+
+        Instant newest = Instant.parse("2026-01-02T00:00:00Z");
+        Instant older = Instant.parse("2026-01-01T00:00:00Z");
+        Post bobOlder = postRepository.save(new Post(bob, "Bob older", older));
+        Post bobNewer = postRepository.save(new Post(bob, "Bob newer", newest));
+        postRepository.save(new Post(carol, "Carol excluded", newest));
+
+        Page<Post> page = postRepository.findFeedByActorId(actor.getId(), PageRequest.of(0, 20));
+
+        org.assertj.core.api.Assertions.assertThat(page.getContent())
+                .extracting(Post::getId)
+                .containsExactly(bobNewer.getId(), bobOlder.getId());
     }
 
     private Long createPost(String username, String text) throws Exception {
