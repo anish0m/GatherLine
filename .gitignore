@@ -1,0 +1,27 @@
+# Local assessment reference documents — keep available to the IDE, never track
+/docs
+/CONTEXT.md
+/codex.md
+
+# Java / Maven generated output (keep pom.xml and Maven wrapper trackable)
+/target/
+*.class
+
+# Local H2 data, logs and environment secrets
+/data/
+*.mv.db
+*.trace.db
+*.log
+.env
+.env.*
+!.env.example
+
+# Local IDE / system configuration
+/.idea/
+/.vscode/
+/.settings/
+*.iml
+.classpath
+.project
+.DS_Store
+Thumbs.db
