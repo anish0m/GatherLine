@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.example.social.entity.User;
 import com.example.social.repository.FollowRepository;
+import com.example.social.repository.PostLikeRepository;
+import com.example.social.repository.PostRepository;
 import com.example.social.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,10 +46,18 @@ class UserRegistrationSecurityIntegrationTest {
     private FollowRepository followRepository;
 
     @Autowired
+    private PostLikeRepository postLikeRepository;
+
+    @Autowired
+    private PostRepository postRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void cleanUsers() {
+        postLikeRepository.deleteAll();
+        postRepository.deleteAll();
         followRepository.deleteAll();
         userRepository.deleteAll();
     }
@@ -146,6 +156,61 @@ class UserRegistrationSecurityIntegrationTest {
                 .andExpect(status().isNoContent());
 
         org.assertj.core.api.Assertions.assertThat(followRepository.count()).isZero();
+    }
+
+    @Test
+    void likesCountsUnlikesAndRejectsDuplicateAndMissingPost() throws Exception {
+        register("alice@example.test", "alice");
+        register("bob@example.test", "bob");
+        register("carol@example.test", "carol");
+
+        mockMvc.perform(post("/posts")
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Likeable post\"}"))
+                .andExpect(status().isCreated());
+
+        Long postId = postRepository.findAll().getFirst().getId();
+
+        mockMvc.perform(post("/posts/{id}/likes", postId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/posts/{id}/likes", postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalLikes").value(1));
+
+        mockMvc.perform(post("/posts/{id}/likes", postId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/posts/{id}/likes", postId)
+                        .with(httpBasic("carol", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/posts/{id}/likes", postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalLikes").value(2));
+
+        mockMvc.perform(delete("/posts/{id}/likes", postId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/posts/{id}/likes", postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalLikes").value(1));
+
+        mockMvc.perform(delete("/posts/{id}/likes", postId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(post("/posts/{id}/likes", 999999L)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isNotFound());
     }
 
     private void register(String email, String username) throws Exception {
