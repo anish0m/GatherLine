@@ -1,6 +1,9 @@
 package com.example.social.controller;
 
 import com.example.social.service.FollowService;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,12 +23,16 @@ public class FollowController {
     }
 
     @PostMapping
+    @SecurityRequirement(name = "basicAuth")
+    @Parameter(name = "X-Requested-With", in = ParameterIn.HEADER, required = true, example = "REST-Client")
     public ResponseEntity<Void> follow(@PathVariable Long id, Authentication authentication) {
         followService.follow(id, authentication);
         return ResponseEntity.status(201).build();
     }
 
     @DeleteMapping
+    @SecurityRequirement(name = "basicAuth")
+    @Parameter(name = "X-Requested-With", in = ParameterIn.HEADER, required = true, example = "REST-Client")
     public ResponseEntity<Void> unfollow(@PathVariable Long id, Authentication authentication) {
         followService.unfollow(id, authentication);
         return ResponseEntity.noContent().build();
