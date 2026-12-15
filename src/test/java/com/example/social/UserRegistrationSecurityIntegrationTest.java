@@ -3,10 +3,12 @@ package com.example.social;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.social.entity.User;
+import com.example.social.repository.FollowRepository;
 import com.example.social.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,10 +41,14 @@ class UserRegistrationSecurityIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
+    private FollowRepository followRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void cleanUsers() {
+        followRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -108,6 +114,38 @@ class UserRegistrationSecurityIntegrationTest {
         mockMvc.perform(get("/users/{id}", 999999L))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("User not found: 999999"));
+    }
+
+    @Test
+    void followsUnfollowsAndRejectsDuplicateAndSelfFollow() throws Exception {
+        register("alice@example.test", "alice");
+        register("bob@example.test", "bob");
+        User alice = userRepository.findByUsername("alice").orElseThrow();
+        User bob = userRepository.findByUsername("bob").orElseThrow();
+
+        mockMvc.perform(post("/users/{id}/follow", bob.getId())
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+
+        org.assertj.core.api.Assertions.assertThat(followRepository.count()).isEqualTo(1);
+
+        mockMvc.perform(post("/users/{id}/follow", bob.getId())
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/users/{id}/follow", alice.getId())
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(delete("/users/{id}/follow", bob.getId())
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isNoContent());
+
+        org.assertj.core.api.Assertions.assertThat(followRepository.count()).isZero();
     }
 
     private void register(String email, String username) throws Exception {
