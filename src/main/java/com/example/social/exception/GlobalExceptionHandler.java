@@ -33,6 +33,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(exception.getMessage()));
     }
 
+    @ExceptionHandler(DuplicateLikeException.class)
+    ResponseEntity<ApiError> handleDuplicateLike(DuplicateLikeException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(exception.getMessage()));
+    }
+
     @ExceptionHandler(NoResourceFoundException.class)
     ResponseEntity<ApiError> handleMissingResource() {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError("Resource not found"));
@@ -50,6 +55,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(FollowNotFoundException.class)
     ResponseEntity<ApiError> handleMissingFollow(FollowNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(exception.getMessage()));
+    }
+
+    @ExceptionHandler(LikeNotFoundException.class)
+    ResponseEntity<ApiError> handleMissingLike(LikeNotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError(exception.getMessage()));
     }
 
