@@ -7,10 +7,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.social.dto.PublicUserResponse;
 import com.example.social.dto.UserRegistrationRequest;
 import com.example.social.dto.UserRegistrationResponse;
 import com.example.social.entity.User;
 import com.example.social.exception.DuplicateUserException;
+import com.example.social.exception.UserNotFoundException;
 import com.example.social.repository.UserRepository;
 
 @Service
@@ -45,6 +47,14 @@ public class UserService implements UserDetailsService {
                 savedUser.getName(),
                 savedUser.getEmail(),
                 savedUser.getUsername());
+    }
+
+    @Transactional(readOnly = true)
+    public PublicUserResponse findPublicUserById(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new UserNotFoundException(id));
+
+        return new PublicUserResponse(user.getId(), user.getName(), user.getUsername());
     }
 
     @Override
