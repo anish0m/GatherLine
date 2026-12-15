@@ -11,11 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.social.entity.User;
 import com.example.social.entity.Follow;
 import com.example.social.entity.Post;
+import com.example.social.dto.PostResponse;
 import com.example.social.repository.CommentRepository;
 import com.example.social.repository.FollowRepository;
 import com.example.social.repository.PostLikeRepository;
 import com.example.social.repository.PostRepository;
 import com.example.social.repository.UserRepository;
+import com.example.social.service.PopularPostService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +66,9 @@ class UserRegistrationSecurityIntegrationTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private PopularPostService popularPostService;
 
     @BeforeEach
     void cleanUsers() {
@@ -458,6 +463,49 @@ class UserRegistrationSecurityIntegrationTest {
                 .andExpect(jsonPath("$.totalLikesReceived").value(3));
         mockMvc.perform(get("/users/{id}/summary", 999999L))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void popularPostsAggregateLikesIncludeZeroLikePostsAndMapTopFive() throws Exception {
+        register("alice@example.test", "alice");
+        register("bob@example.test", "bob");
+        register("carol@example.test", "carol");
+        register("dave@example.test", "dave");
+        register("erin@example.test", "erin");
+        User bob = userRepository.findByUsername("bob").orElseThrow();
+        User carol = userRepository.findByUsername("carol").orElseThrow();
+        User dave = userRepository.findByUsername("dave").orElseThrow();
+        User erin = userRepository.findByUsername("erin").orElseThrow();
+
+        Long zeroOlder = createPost("alice", "Zero older");
+        Long zeroNewer = createPost("alice", "Zero newer");
+        Long oneLike = createPost("alice", "One like");
+        Long twoLikes = createPost("alice", "Two likes");
+        Long threeLikes = createPost("alice", "Three likes");
+        Long fourLikes = createPost("alice", "Four likes");
+
+        addLike(oneLike, bob.getUsername());
+        addLike(twoLikes, bob.getUsername());
+        addLike(twoLikes, carol.getUsername());
+        addLike(threeLikes, bob.getUsername());
+        addLike(threeLikes, carol.getUsername());
+        addLike(threeLikes, dave.getUsername());
+        addLike(fourLikes, bob.getUsername());
+        addLike(fourLikes, carol.getUsername());
+        addLike(fourLikes, dave.getUsername());
+        addLike(fourLikes, erin.getUsername());
+
+        org.assertj.core.api.Assertions.assertThat(popularPostService.findPopularPosts())
+                .extracting(PostResponse::id)
+                .containsExactly(fourLikes, threeLikes, twoLikes, oneLike, zeroNewer);
+        org.assertj.core.api.Assertions.assertThat(zeroOlder).isLessThan(zeroNewer);
+    }
+
+    private void addLike(Long postId, String username) throws Exception {
+        mockMvc.perform(post("/posts/{id}/likes", postId)
+                        .with(httpBasic(username, "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
     }
 
     private Long createPost(String username, String text) throws Exception {
