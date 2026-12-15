@@ -26,7 +26,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.POST, "/users").permitAll()
                         .requestMatchers(HttpMethod.GET, "/users/**", "/posts/*/likes", "/posts/*/comments",
-                                "/posts/popular").permitAll()
+                                "/posts/popular", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
+                        .permitAll()
                         .requestMatchers("/feed").authenticated()
                         .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())

@@ -1,6 +1,8 @@
 package com.example.social.controller;
 
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 
 import com.example.social.dto.PublicUserResponse;
 import com.example.social.dto.UserRegistrationRequest;
@@ -26,6 +28,7 @@ public class UserController {
     }
 
     @PostMapping
+    @Parameter(name = "X-Requested-With", in = ParameterIn.HEADER, required = true, example = "REST-Client")
     public ResponseEntity<UserRegistrationResponse> register(@Valid @RequestBody UserRegistrationRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(userService.register(request));
     }

@@ -1,6 +1,9 @@
 package com.example.social.controller;
 
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 import com.example.social.dto.CreatePostRequest;
 import com.example.social.dto.PostResponse;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/posts")
+@SecurityRequirement(name = "basicAuth")
 public class PostController {
 
     private final PostService postService;
@@ -28,18 +32,21 @@ public class PostController {
     }
 
     @PostMapping
+    @Parameter(name = "X-Requested-With", in = ParameterIn.HEADER, required = true, example = "REST-Client")
     public ResponseEntity<PostResponse> create(@Valid @RequestBody CreatePostRequest request,
             Authentication authentication) {
         return ResponseEntity.status(HttpStatus.CREATED).body(postService.create(request, authentication));
     }
 
     @PatchMapping("/{id}")
+    @Parameter(name = "X-Requested-With", in = ParameterIn.HEADER, required = true, example = "REST-Client")
     public PostResponse update(@PathVariable Long id, @Valid @RequestBody UpdatePostRequest request,
             Authentication authentication) {
         return postService.update(id, request, authentication);
     }
 
     @DeleteMapping("/{id}")
+    @Parameter(name = "X-Requested-With", in = ParameterIn.HEADER, required = true, example = "REST-Client")
     public ResponseEntity<Void> delete(@PathVariable Long id, Authentication authentication) {
         postService.delete(id, authentication);
         return ResponseEntity.noContent().build();

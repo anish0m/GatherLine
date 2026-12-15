@@ -11,6 +11,16 @@ mvn -Dmaven.repo.local=/tmp/assessment-m2 spring-boot:run
 
 The server listens on `127.0.0.1:8080`. Tests use the isolated `test` profile and in-memory H2. Normal startup uses file-backed H2 at `./data/social-networking-platform`, username `sa`, with an empty password. The schema is initialized from `src/main/resources/schema.sql` and Hibernate validates it.
 
+## Swagger UI
+
+Springdoc generates the API documentation from the controllers. After starting the application, open:
+
+```text
+http://127.0.0.1:8080/swagger-ui.html
+```
+
+The raw OpenAPI document is available at `http://127.0.0.1:8080/v3/api-docs`. Use Swagger’s **Authorize** button for Basic credentials. State-changing operations also require the documented `X-Requested-With: REST-Client` header.
+
 ## Authentication and mutation guard
 
 Protected requests use HTTP Basic with the registered username and password. Passwords are stored with BCrypt; there is no login endpoint or token flow. Every state-changing request must include:

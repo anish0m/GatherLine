@@ -3,6 +3,9 @@ package com.example.social.controller;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 import com.example.social.dto.CommentResponse;
 import com.example.social.dto.CreateCommentRequest;
@@ -30,6 +33,8 @@ public class CommentController {
     }
 
     @PostMapping("/posts/{postId}/comments")
+    @SecurityRequirement(name = "basicAuth")
+    @Parameter(name = "X-Requested-With", in = ParameterIn.HEADER, required = true, example = "REST-Client")
     public ResponseEntity<CommentResponse> create(@PathVariable Long postId,
             @Valid @RequestBody CreateCommentRequest request, Authentication authentication) {
         return ResponseEntity.status(HttpStatus.CREATED).body(commentService.create(postId, request, authentication));
@@ -41,12 +46,16 @@ public class CommentController {
     }
 
     @PatchMapping("/comments/{id}")
+    @SecurityRequirement(name = "basicAuth")
+    @Parameter(name = "X-Requested-With", in = ParameterIn.HEADER, required = true, example = "REST-Client")
     public CommentResponse update(@PathVariable Long id, @Valid @RequestBody UpdateCommentRequest request,
             Authentication authentication) {
         return commentService.update(id, request, authentication);
     }
 
     @DeleteMapping("/comments/{id}")
+    @SecurityRequirement(name = "basicAuth")
+    @Parameter(name = "X-Requested-With", in = ParameterIn.HEADER, required = true, example = "REST-Client")
     public ResponseEntity<Void> delete(@PathVariable Long id, Authentication authentication) {
         commentService.delete(id, authentication);
         return ResponseEntity.noContent().build();
