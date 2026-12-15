@@ -1,0 +1,122 @@
+package com.example.social;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.example.social.entity.User;
+import com.example.social.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class UserRegistrationSecurityIntegrationTest {
+
+    private static final String REGISTRATION = """
+            {
+              "name": "Alice",
+              "email": "%s",
+              "username": "%s",
+              "password": "Password123"
+            }
+            """;
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @BeforeEach
+    void cleanUsers() {
+        userRepository.deleteAll();
+    }
+
+    @Test
+    void rejectsDuplicateEmailWithoutCreatingAnotherUser() throws Exception {
+        register("alice@example.test", "alice");
+
+        mockMvc.perform(post("/users")
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(REGISTRATION.formatted("alice@example.test", "alice-two")))
+                .andExpect(status().isConflict());
+
+        org.assertj.core.api.Assertions.assertThat(userRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void rejectsDuplicateUsernameWithoutCreatingAnotherUser() throws Exception {
+        register("alice@example.test", "alice");
+
+        mockMvc.perform(post("/users")
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(REGISTRATION.formatted("alice-two@example.test", "alice")))
+                .andExpect(status().isConflict());
+
+        org.assertj.core.api.Assertions.assertThat(userRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void correctCredentialsAuthenticateAndIncorrectCredentialsFail() throws Exception {
+        register("alice@example.test", "alice");
+
+        User user = userRepository.findByUsername("alice").orElseThrow();
+        org.assertj.core.api.Assertions.assertThat(user.getPasswordHash()).isNotEqualTo("Password123");
+        org.assertj.core.api.Assertions.assertThat(passwordEncoder.matches("Password123", user.getPasswordHash()))
+                .isTrue();
+
+        mockMvc.perform(get("/feed").with(httpBasic("alice", "Password123")))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/feed").with(httpBasic("alice", "WrongPassword")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void retrievesPublicUserByIdWithoutCredentialFields() throws Exception {
+        register("alice@example.test", "alice");
+        User user = userRepository.findByUsername("alice").orElseThrow();
+
+        mockMvc.perform(get("/users/{id}", user.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(user.getId().intValue()))
+                .andExpect(jsonPath("$.name").value("Alice"))
+                .andExpect(jsonPath("$.username").value("alice"))
+                .andExpect(jsonPath("$.email").doesNotExist())
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+    }
+
+    @Test
+    void returnsNotFoundForUnknownUserId() throws Exception {
+        mockMvc.perform(get("/users/{id}", 999999L))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("User not found: 999999"));
+    }
+
+    private void register(String email, String username) throws Exception {
+        mockMvc.perform(post("/users")
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(REGISTRATION.formatted(email, username)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+    }
+}
