@@ -132,7 +132,7 @@ The response contains `totalPosts`, `totalFollowers`, `totalFollowing`, and `tot
 curl -i "$BASE/posts/popular"
 ```
 
-The top-five aggregation and `PostResponse` mapping are implemented in `PopularPostService`, including zero-like posts and deterministic ranking. The HTTP `GET /posts/popular` controller is not yet exposed, so this route is currently expected to return `404` until that handoff task is completed.
+The endpoint returns up to five `PostResponse` values, including zero-like posts, ranked by actual like count descending and post ID descending.
 
 ## Verification
 

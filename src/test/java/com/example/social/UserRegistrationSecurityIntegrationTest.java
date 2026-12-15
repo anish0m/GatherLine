@@ -524,6 +524,12 @@ class UserRegistrationSecurityIntegrationTest {
                 .extracting(PostResponse::id)
                 .containsExactly(fourLikes, threeLikes, twoLikes, oneLike, zeroNewer);
         org.assertj.core.api.Assertions.assertThat(zeroOlder).isLessThan(zeroNewer);
+
+        mockMvc.perform(get("/posts/popular"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(5)))
+                .andExpect(jsonPath("$[0].id").value(fourLikes.intValue()))
+                .andExpect(jsonPath("$[4].id").value(zeroNewer.intValue()));
     }
 
     private void addLike(Long postId, String username) throws Exception {
