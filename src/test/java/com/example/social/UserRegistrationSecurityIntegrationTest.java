@@ -3,12 +3,16 @@ package com.example.social;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.social.entity.User;
+import com.example.social.repository.CommentRepository;
 import com.example.social.repository.FollowRepository;
+import com.example.social.repository.PostLikeRepository;
+import com.example.social.repository.PostRepository;
 import com.example.social.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,10 +48,22 @@ class UserRegistrationSecurityIntegrationTest {
     private FollowRepository followRepository;
 
     @Autowired
+    private PostLikeRepository postLikeRepository;
+
+    @Autowired
+    private PostRepository postRepository;
+
+    @Autowired
+    private CommentRepository commentRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void cleanUsers() {
+        commentRepository.deleteAll();
+        postLikeRepository.deleteAll();
+        postRepository.deleteAll();
         followRepository.deleteAll();
         userRepository.deleteAll();
     }
@@ -146,6 +162,190 @@ class UserRegistrationSecurityIntegrationTest {
                 .andExpect(status().isNoContent());
 
         org.assertj.core.api.Assertions.assertThat(followRepository.count()).isZero();
+    }
+
+    @Test
+    void likesCountsUnlikesAndRejectsDuplicateAndMissingPost() throws Exception {
+        register("alice@example.test", "alice");
+        register("bob@example.test", "bob");
+        register("carol@example.test", "carol");
+
+        mockMvc.perform(post("/posts")
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Likeable post\"}"))
+                .andExpect(status().isCreated());
+
+        Long postId = postRepository.findAll().getFirst().getId();
+
+        mockMvc.perform(post("/posts/{id}/likes", postId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/posts/{id}/likes", postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalLikes").value(1));
+
+        mockMvc.perform(post("/posts/{id}/likes", postId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/posts/{id}/likes", postId)
+                        .with(httpBasic("carol", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/posts/{id}/likes", postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalLikes").value(2));
+
+        mockMvc.perform(delete("/posts/{id}/likes", postId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/posts/{id}/likes", postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalLikes").value(1));
+
+        mockMvc.perform(delete("/posts/{id}/likes", postId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(post("/posts/{id}/likes", 999999L)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void commentsAreScopedAndOwnerOnlyWithDeletedPostProtection() throws Exception {
+        register("alice@example.test", "alice");
+        register("bob@example.test", "bob");
+        register("carol@example.test", "carol");
+        Long alicePostId = createPost("alice", "Alice post");
+        Long bobPostId = createPost("bob", "Bob post");
+
+        mockMvc.perform(post("/posts/{id}/comments", alicePostId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Bob comment\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/posts/{id}/comments", alicePostId)
+                        .with(httpBasic("carol", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Carol comment\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/posts/{id}/comments", bobPostId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Bob second comment\"}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/posts/{id}/comments", alicePostId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(2)));
+        mockMvc.perform(get("/posts/{id}/comments", bobPostId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(1)));
+
+        Long bobCommentId = commentRepository.findAllByPostId(alicePostId).stream()
+                .filter(comment -> comment.getAuthor().getId().equals(userRepository.findByUsername("bob").orElseThrow().getId()))
+                .findFirst()
+                .orElseThrow()
+                .getId();
+        mockMvc.perform(patch("/comments/{id}", bobCommentId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Updated comment\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.text").value("Updated comment"));
+        mockMvc.perform(patch("/comments/{id}", bobCommentId)
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Unauthorized\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/comments/{id}", bobCommentId)
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/comments/{id}", bobCommentId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isNoContent());
+
+        Long deletedPostId = createPost("alice", "Deleted post");
+        mockMvc.perform(delete("/posts/{id}", deletedPostId)
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/posts/{id}/comments", deletedPostId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Too late\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deletingPostCascadesLikesAndCommentsAfterTransactionCommits() throws Exception {
+        register("alice@example.test", "alice");
+        register("bob@example.test", "bob");
+        register("carol@example.test", "carol");
+        Long postId = createPost("alice", "Post with engagement");
+
+        mockMvc.perform(post("/posts/{id}/likes", postId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/posts/{id}/likes", postId)
+                        .with(httpBasic("carol", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/posts/{id}/comments", postId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"First comment\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/posts/{id}/comments", postId)
+                        .with(httpBasic("carol", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Second comment\"}"))
+                .andExpect(status().isCreated());
+
+        org.assertj.core.api.Assertions.assertThat(postLikeRepository.countLikesByPostId(postId)).isEqualTo(2);
+        org.assertj.core.api.Assertions.assertThat(commentRepository.findAllByPostId(postId)).hasSize(2);
+
+        mockMvc.perform(delete("/posts/{id}", postId)
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isNoContent());
+
+        org.assertj.core.api.Assertions.assertThat(postRepository.findById(postId)).isEmpty();
+        org.assertj.core.api.Assertions.assertThat(postLikeRepository.countLikesByPostId(postId)).isZero();
+        org.assertj.core.api.Assertions.assertThat(commentRepository.findAllByPostId(postId)).isEmpty();
+    }
+
+    private Long createPost(String username, String text) throws Exception {
+        mockMvc.perform(post("/posts")
+                        .with(httpBasic(username, "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"" + text + "\"}"))
+                .andExpect(status().isCreated());
+        return postRepository.findAll().stream()
+                .filter(post -> post.getText().equals(text))
+                .findFirst()
+                .orElseThrow()
+                .getId();
     }
 
     private void register(String email, String username) throws Exception {
