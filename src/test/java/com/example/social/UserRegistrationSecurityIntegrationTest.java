@@ -9,11 +9,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.example.social.entity.User;
+import com.example.social.entity.Follow;
+import com.example.social.entity.Post;
+import com.example.social.dto.PostResponse;
 import com.example.social.repository.CommentRepository;
 import com.example.social.repository.FollowRepository;
 import com.example.social.repository.PostLikeRepository;
 import com.example.social.repository.PostRepository;
 import com.example.social.repository.UserRepository;
+import com.example.social.service.PopularPostService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +27,10 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+
+import java.time.Instant;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -58,6 +66,9 @@ class UserRegistrationSecurityIntegrationTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private PopularPostService popularPostService;
 
     @BeforeEach
     void cleanUsers() {
@@ -104,10 +115,35 @@ class UserRegistrationSecurityIntegrationTest {
                 .isTrue();
 
         mockMvc.perform(get("/feed").with(httpBasic("alice", "Password123")))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
 
         mockMvc.perform(get("/feed").with(httpBasic("alice", "WrongPassword")))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void mutationGuardRejectsMissingHeaderAndOriginWithoutPersistingChanges() throws Exception {
+        register("alice@example.test", "alice");
+
+        mockMvc.perform(post("/posts")
+                        .with(httpBasic("alice", "Password123"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Rejected without guard header\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message")
+                        .value("State-changing requests require X-Requested-With: REST-Client"));
+        org.assertj.core.api.Assertions.assertThat(postRepository.count()).isZero();
+
+        mockMvc.perform(post("/posts")
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client")
+                        .header("Origin", "https://untrusted.example")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"Rejected with origin\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message")
+                        .value("Cross-origin state-changing requests are not allowed"));
+        org.assertj.core.api.Assertions.assertThat(postRepository.count()).isZero();
     }
 
     @Test
@@ -332,6 +368,169 @@ class UserRegistrationSecurityIntegrationTest {
         org.assertj.core.api.Assertions.assertThat(postRepository.findById(postId)).isEmpty();
         org.assertj.core.api.Assertions.assertThat(postLikeRepository.countLikesByPostId(postId)).isZero();
         org.assertj.core.api.Assertions.assertThat(commentRepository.findAllByPostId(postId)).isEmpty();
+    }
+
+    @Test
+    void feedRepositoryUsesCurrentFollowsAndDeterministicDescendingOrder() throws Exception {
+        register("actor@example.test", "actor");
+        register("bob@example.test", "bob");
+        register("carol@example.test", "carol");
+        User actor = userRepository.findByUsername("actor").orElseThrow();
+        User bob = userRepository.findByUsername("bob").orElseThrow();
+        User carol = userRepository.findByUsername("carol").orElseThrow();
+        followRepository.save(new Follow(actor, bob));
+
+        Instant newest = Instant.parse("2026-01-02T00:00:00Z");
+        Instant older = Instant.parse("2026-01-01T00:00:00Z");
+        Post bobOlder = postRepository.save(new Post(bob, "Bob older", older));
+        Post bobNewer = postRepository.save(new Post(bob, "Bob newer", newest));
+        postRepository.save(new Post(carol, "Carol excluded", newest));
+
+        Page<Post> page = postRepository.findFeedByActorId(actor.getId(), PageRequest.of(0, 20));
+
+        org.assertj.core.api.Assertions.assertThat(page.getContent())
+                .extracting(Post::getId)
+                .containsExactly(bobNewer.getId(), bobOlder.getId());
+    }
+
+    @Test
+    void feedMapsPagesAndRequiresAuthenticatedActor() throws Exception {
+        register("actor@example.test", "actor");
+        register("bob@example.test", "bob");
+        Long bobId = userRepository.findByUsername("bob").orElseThrow().getId();
+        mockMvc.perform(post("/users/{id}/follow", bobId)
+                        .with(httpBasic("actor", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        createPost("bob", "Feed post one");
+        createPost("bob", "Feed post two");
+        createPost("bob", "Feed post three");
+
+        mockMvc.perform(get("/feed")
+                        .with(httpBasic("actor", "Password123"))
+                        .param("page", "0")
+                        .param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.content", org.hamcrest.Matchers.hasSize(2)));
+        mockMvc.perform(get("/feed")
+                        .with(httpBasic("actor", "Password123"))
+                        .param("page", "1")
+                        .param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", org.hamcrest.Matchers.hasSize(1)));
+        mockMvc.perform(get("/feed").param("page", "0").param("size", "2"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/feed")
+                        .with(httpBasic("actor", "Password123"))
+                        .param("page", "-1"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/feed")
+                        .with(httpBasic("actor", "Password123"))
+                        .param("size", "101"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void profileAggregateQueriesCountPostsFollowersFollowingAndReceivedLikesIndependently() throws Exception {
+        register("alice@example.test", "alice");
+        register("bob@example.test", "bob");
+        register("carol@example.test", "carol");
+        Long aliceId = userRepository.findByUsername("alice").orElseThrow().getId();
+        Long bobId = userRepository.findByUsername("bob").orElseThrow().getId();
+        Long carolId = userRepository.findByUsername("carol").orElseThrow().getId();
+
+        Long alicePostOne = createPost("alice", "Alice post one");
+        Long alicePostTwo = createPost("alice", "Alice post two");
+        createPost("bob", "Bob post");
+
+        mockMvc.perform(post("/users/{id}/follow", aliceId)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/users/{id}/follow", aliceId)
+                        .with(httpBasic("carol", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/users/{id}/follow", bobId)
+                        .with(httpBasic("alice", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/posts/{id}/likes", alicePostOne)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/posts/{id}/likes", alicePostOne)
+                        .with(httpBasic("carol", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/posts/{id}/likes", alicePostTwo)
+                        .with(httpBasic("bob", "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
+
+        org.assertj.core.api.Assertions.assertThat(postRepository.countByAuthorId(aliceId)).isEqualTo(2);
+        org.assertj.core.api.Assertions.assertThat(followRepository.countByIdFollowedId(aliceId)).isEqualTo(2);
+        org.assertj.core.api.Assertions.assertThat(followRepository.countByIdFollowerId(aliceId)).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(postLikeRepository.countLikesReceivedByAuthorId(aliceId))
+                .isEqualTo(3);
+        org.assertj.core.api.Assertions.assertThat(postRepository.countByAuthorId(carolId)).isZero();
+
+        mockMvc.perform(get("/users/{id}/summary", aliceId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalPosts").value(2))
+                .andExpect(jsonPath("$.totalFollowers").value(2))
+                .andExpect(jsonPath("$.totalFollowing").value(1))
+                .andExpect(jsonPath("$.totalLikesReceived").value(3));
+        mockMvc.perform(get("/users/{id}/summary", 999999L))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void popularPostsAggregateLikesIncludeZeroLikePostsAndMapTopFive() throws Exception {
+        register("alice@example.test", "alice");
+        register("bob@example.test", "bob");
+        register("carol@example.test", "carol");
+        register("dave@example.test", "dave");
+        register("erin@example.test", "erin");
+        User bob = userRepository.findByUsername("bob").orElseThrow();
+        User carol = userRepository.findByUsername("carol").orElseThrow();
+        User dave = userRepository.findByUsername("dave").orElseThrow();
+        User erin = userRepository.findByUsername("erin").orElseThrow();
+
+        Long zeroOlder = createPost("alice", "Zero older");
+        Long zeroNewer = createPost("alice", "Zero newer");
+        Long oneLike = createPost("alice", "One like");
+        Long twoLikes = createPost("alice", "Two likes");
+        Long threeLikes = createPost("alice", "Three likes");
+        Long fourLikes = createPost("alice", "Four likes");
+
+        addLike(oneLike, bob.getUsername());
+        addLike(twoLikes, bob.getUsername());
+        addLike(twoLikes, carol.getUsername());
+        addLike(threeLikes, bob.getUsername());
+        addLike(threeLikes, carol.getUsername());
+        addLike(threeLikes, dave.getUsername());
+        addLike(fourLikes, bob.getUsername());
+        addLike(fourLikes, carol.getUsername());
+        addLike(fourLikes, dave.getUsername());
+        addLike(fourLikes, erin.getUsername());
+
+        org.assertj.core.api.Assertions.assertThat(popularPostService.findPopularPosts())
+                .extracting(PostResponse::id)
+                .containsExactly(fourLikes, threeLikes, twoLikes, oneLike, zeroNewer);
+        org.assertj.core.api.Assertions.assertThat(zeroOlder).isLessThan(zeroNewer);
+    }
+
+    private void addLike(Long postId, String username) throws Exception {
+        mockMvc.perform(post("/posts/{id}/likes", postId)
+                        .with(httpBasic(username, "Password123"))
+                        .header("X-Requested-With", "REST-Client"))
+                .andExpect(status().isCreated());
     }
 
     private Long createPost(String username, String text) throws Exception {
