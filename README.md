@@ -29,7 +29,7 @@ Protected requests use HTTP Basic with the registered username and password. Pas
 X-Requested-With: REST-Client
 ```
 
-State-changing requests containing an `Origin` header are rejected. Public reads include user lookup, likes/counts, comments, and summaries; `/feed` requires Basic authentication.
+Cross-origin state-changing requests are rejected. Same-origin browser requests, including requests issued from Swagger UI, are allowed when they include the required mutation header. Public reads include user lookup, likes/counts, comments, and summaries; `/feed` requires Basic authentication.
 
 Set a base URL for the examples:
 

@@ -1,6 +1,8 @@
 package com.example.social.config;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -23,7 +25,7 @@ public class MutationRequestGuardFilter extends OncePerRequestFilter {
             return;
         }
 
-        if (isMutation(request) && request.getHeader("Origin") != null) {
+        if (isMutation(request) && isCrossOrigin(request)) {
             writeForbidden(response, "Cross-origin state-changing requests are not allowed");
             return;
         }
@@ -36,6 +38,31 @@ public class MutationRequestGuardFilter extends OncePerRequestFilter {
             case "POST", "PUT", "PATCH", "DELETE" -> true;
             default -> false;
         };
+    }
+
+    private boolean isCrossOrigin(HttpServletRequest request) {
+        String origin = request.getHeader("Origin");
+        if (origin == null) {
+            return false;
+        }
+
+        try {
+            URI originUri = new URI(origin);
+            int originPort = effectivePort(originUri.getScheme(), originUri.getPort());
+            int requestPort = effectivePort(request.getScheme(), request.getServerPort());
+            return !originUri.getScheme().equalsIgnoreCase(request.getScheme())
+                    || !originUri.getHost().equalsIgnoreCase(request.getServerName())
+                    || originPort != requestPort;
+        } catch (URISyntaxException | NullPointerException exception) {
+            return true;
+        }
+    }
+
+    private int effectivePort(String scheme, int port) {
+        if (port >= 0) {
+            return port;
+        }
+        return "https".equalsIgnoreCase(scheme) ? 443 : 80;
     }
 
     private void writeForbidden(HttpServletResponse response, String message) throws IOException {
