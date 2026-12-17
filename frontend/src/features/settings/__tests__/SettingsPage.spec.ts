@@ -2,7 +2,7 @@
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { createDemoAdapter } from '@/services/demo/demoAdapter'
 import { SOCIAL_API_KEY } from '@/services/apiContext'
@@ -46,5 +46,25 @@ describe('SettingsPage', () => {
     expect(localStorage.getItem('gatherline-credentials')).toBeNull()
     expect(useSessionStore().isAuthenticated).toBe(false)
     expect(router.currentRoute.value.name).toBe('login')
+  })
+
+  it('clears connected adapter credentials when signing out', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useSessionStore().setAuthenticatedUser({ id: 1, name: 'Connected Member', username: 'connected' })
+    const router = createAppRouter()
+    await router.push('/settings')
+    const setCredentials = vi.fn()
+    const wrapper = mount(SettingsPage, {
+      global: {
+        plugins: [pinia, router],
+        provide: { [SOCIAL_API_KEY as symbol]: { mode: 'connected', setCredentials } as never },
+        stubs: { RouterLink: true },
+      },
+    })
+
+    await wrapper.get('[aria-label="Sign out"]').trigger('click')
+
+    expect(setCredentials).toHaveBeenCalledWith(null)
   })
 })

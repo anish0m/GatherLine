@@ -11,9 +11,13 @@ export const useSessionStore = defineStore('session', () => {
     currentUser.value = user
   }
 
-  function signOut(): void {
+  function clearSession(): void {
     currentUser.value = null
   }
 
-  return { currentUser, isAuthenticated, setAuthenticatedUser, signOut }
+  function signOut(): void {
+    clearSession()
+  }
+
+  return { currentUser, isAuthenticated, setAuthenticatedUser, clearSession, signOut }
 })

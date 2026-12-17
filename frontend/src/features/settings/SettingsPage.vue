@@ -2,15 +2,18 @@
 import { useRouter } from 'vue-router'
 
 import AppButton from '@/components/ui/AppButton.vue'
+import { useSocialApi } from '@/services/apiContext'
 import { useSessionStore } from '@/stores/sessionStore'
 import AccountDetails from './components/AccountDetails.vue'
 import AppearanceSettings from './components/AppearanceSettings.vue'
 
 const router = useRouter()
 const session = useSessionStore()
+const api = useSocialApi()
 
 function signOut(): void {
   session.signOut()
+  api.setCredentials(null)
   void router.push('/login')
 }
 </script>
