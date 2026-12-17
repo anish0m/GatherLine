@@ -38,3 +38,21 @@ npm run build
 npm run test:unit
 npm run test:e2e
 ```
+
+## Final verification and handoff
+
+The final review was run from `frontend/` with the selected mode `VITE_APP_MODE=demo` and the configured backend URL `http://127.0.0.1:8080`.
+
+| Command | Actual result |
+| --- | --- |
+| `npm run typecheck` | Passed: `vue-tsc --noEmit` |
+| `npm run test:unit` | Passed: 12 files, 28 tests |
+| `npm run test:e2e` | Passed: 18 tests across Chromium at approximately 390px, 768px, and 1440px |
+| `npm run build` | Passed: Vite production build |
+| `mvn test` from the repository root | Passed: 14 tests, 0 failures, 0 errors; `BUILD SUCCESS` |
+
+The supplied Task 1–12 implementation screenshots were reviewed during the handoff, including the final Task 12 checklist and the responsive/Swagger evidence supplied in the project conversation. No screenshot exposed a frontend defect requiring a code change.
+
+The backend remains stateless HTTP Basic authentication, so connected mode has no browser login/session creation flow. The backend also does not expose verified endpoints for post detail, discovery/search, suggestions, member post history, connection lists, password changes, or profile editing; connected mode labels those capabilities unavailable. Backend CORS remains disabled, so a same-origin reverse proxy or deployment rewrite is required when the frontend is served separately. These limitations are documented and are not silently mocked in connected mode.
+
+The backend regression suite remains separately runnable with `mvn test` from the repository root. No Git operations were performed.
