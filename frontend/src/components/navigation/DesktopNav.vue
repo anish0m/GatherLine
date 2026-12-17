@@ -16,7 +16,7 @@ function signOut(): void {
 
 <template>
   <aside class="desktop-nav" aria-label="Primary navigation">
-    <RouterLink class="desktop-nav__brand" to="/home">Gatherline</RouterLink>
+    <RouterLink class="desktop-nav__brand" to="/home"><img src="/gatherline-logo.png" alt="" aria-hidden="true" />Gatherline</RouterLink>
     <nav class="desktop-nav__links">
       <RouterLink to="/home">Home</RouterLink>
       <RouterLink to="/explore">Explore</RouterLink>
@@ -29,8 +29,8 @@ function signOut(): void {
 
 <style scoped>
 .desktop-nav { display: none; flex-direction: column; min-height: 100vh; gap: 2rem; padding: 2rem 1.1rem 1.25rem; color: #eef0ff; background: linear-gradient(160deg, #171a35 0%, #29245a 60%, #403579 100%); }
-.desktop-nav__brand { color: #fff; font-size: 1.35rem; font-weight: 850; letter-spacing: -0.05em; text-decoration: none; }
-.desktop-nav__brand::before { display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: 0.5rem; border-radius: 0.25rem; background: linear-gradient(135deg, #a99bff, #ff967d); content: ''; transform: rotate(12deg); }
+.desktop-nav__brand { display: inline-flex; align-items: center; gap: 0.55rem; color: #fff; font-size: 1.35rem; font-weight: 850; letter-spacing: -0.05em; text-decoration: none; }
+.desktop-nav__brand img { width: 2.2rem; height: 2.2rem; border: 2px solid rgb(255 255 255 / 30%); border-radius: 0.7rem; object-fit: cover; box-shadow: 0 5px 14px rgb(0 0 0 / 20%); }
 .desktop-nav__links { display: grid; gap: 0.4rem; }
 .desktop-nav__links a, .desktop-nav__signout { min-height: 48px; border: 0; border-radius: 13px; padding: 0.75rem 0.9rem; color: #b9bddb; background: transparent; text-align: left; text-decoration: none; cursor: pointer; font-weight: 750; transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, transform var(--motion-fast) ease; }
 .desktop-nav__links a:hover, .desktop-nav__links a.router-link-active, .desktop-nav__signout:hover { color: #fff; background: rgb(255 255 255 / 13%); transform: translateX(2px); }

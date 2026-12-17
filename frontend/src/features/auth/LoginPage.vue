@@ -46,7 +46,6 @@ async function submit(): Promise<void> {
     <div class="auth-page__intro">
       <p class="auth-page__eyebrow">A thoughtful community space</p>
       <h1 id="login-title">Sign in</h1>
-      <p>Return to the conversations and people that matter to you.</p>
     </div>
     <form class="auth-page__form" @submit.prevent="submit">
       <p class="auth-page__mode">{{ modeLabel }}</p>
