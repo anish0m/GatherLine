@@ -10,6 +10,7 @@ import HomePage from '@/features/home/HomePage.vue'
 import PostDetailPage from '@/features/posts/PostDetailPage.vue'
 import ExplorePage from '@/features/explore/ExplorePage.vue'
 import ProfilePage from '@/features/profile/ProfilePage.vue'
+import SettingsPage from '@/features/settings/SettingsPage.vue'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -54,7 +55,7 @@ const routes: RouteRecordRaw[] = [
     path: '/settings',
     component: AppShell,
     meta: { requiresAuth: true },
-    children: [{ path: '', name: 'settings', component: RoutePlaceholder, meta: { label: 'Settings' } }],
+    children: [{ path: '', name: 'settings', component: SettingsPage, meta: { label: 'Settings' } }],
   },
   {
     path: '/:pathMatch(.*)*',
