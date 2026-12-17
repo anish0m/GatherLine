@@ -1,0 +1,34 @@
+{
+  "hash": "888515cb",
+  "configHash": "5f6a8ab9",
+  "lockfileHash": "19b7963b",
+  "browserHash": "9d0b0ef5",
+  "optimized": {
+    "vue": {
+      "src": "../../node_modules/vue/dist/vue.runtime.esm-bundler.js",
+      "file": "vue.js",
+      "fileHash": "d5d8e5d9",
+      "needsInterop": false
+    },
+    "pinia": {
+      "src": "../../node_modules/pinia/dist/pinia.mjs",
+      "file": "pinia.js",
+      "fileHash": "fb353a89",
+      "needsInterop": false
+    },
+    "vue-router": {
+      "src": "../../node_modules/vue-router/dist/vue-router.mjs",
+      "file": "vue-router.js",
+      "fileHash": "73f60042",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "chunk-AYVSL3LM": {
+      "file": "chunk-AYVSL3LM.js"
+    },
+    "chunk-HBX2OXIJ": {
+      "file": "chunk-HBX2OXIJ.js"
+    }
+  }
+}
