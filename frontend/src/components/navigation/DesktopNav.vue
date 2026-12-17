@@ -28,11 +28,12 @@ function signOut(): void {
 </template>
 
 <style scoped>
-.desktop-nav { display: none; flex-direction: column; min-height: 100vh; gap: 2rem; border-right: 1px solid var(--color-decorative-border); padding: 2rem 1rem; background: var(--color-surface); }
-.desktop-nav__brand { color: var(--color-primary); font-size: 1.25rem; font-weight: 800; text-decoration: none; }
-.desktop-nav__links { display: grid; gap: 0.35rem; }
-.desktop-nav__links a, .desktop-nav__signout { min-height: 44px; border: 0; border-radius: var(--radius-control); padding: 0.7rem 0.85rem; color: var(--color-muted); background: transparent; text-align: left; text-decoration: none; cursor: pointer; font-weight: 700; }
-.desktop-nav__links a:hover, .desktop-nav__links a.router-link-active, .desktop-nav__signout:hover { color: var(--color-primary); background: var(--color-primary-tint); }
+.desktop-nav { display: none; flex-direction: column; min-height: 100vh; gap: 2rem; padding: 2rem 1.1rem 1.25rem; color: #eef0ff; background: linear-gradient(160deg, #171a35 0%, #29245a 60%, #403579 100%); }
+.desktop-nav__brand { color: #fff; font-size: 1.35rem; font-weight: 850; letter-spacing: -0.05em; text-decoration: none; }
+.desktop-nav__brand::before { display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: 0.5rem; border-radius: 0.25rem; background: linear-gradient(135deg, #a99bff, #ff967d); content: ''; transform: rotate(12deg); }
+.desktop-nav__links { display: grid; gap: 0.4rem; }
+.desktop-nav__links a, .desktop-nav__signout { min-height: 48px; border: 0; border-radius: 13px; padding: 0.75rem 0.9rem; color: #b9bddb; background: transparent; text-align: left; text-decoration: none; cursor: pointer; font-weight: 750; transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, transform var(--motion-fast) ease; }
+.desktop-nav__links a:hover, .desktop-nav__links a.router-link-active, .desktop-nav__signout:hover { color: #fff; background: rgb(255 255 255 / 13%); transform: translateX(2px); }
 .desktop-nav__signout { margin-top: auto; font: inherit; }
 @media (min-width: 1024px) { .desktop-nav { display: flex; } }
 </style>

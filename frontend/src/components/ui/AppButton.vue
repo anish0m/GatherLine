@@ -33,18 +33,19 @@ withDefaults(defineProps<{
   justify-content: center;
   gap: 0.5rem;
   border: 1px solid transparent;
-  border-radius: var(--radius-control);
+  border-radius: 13px;
   padding: 0.625rem 1rem;
   cursor: pointer;
-  font-weight: 700;
+  font-weight: 750;
+  box-shadow: 0 5px 12px rgb(35 39 75 / 8%);
   transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, color var(--motion-fast) ease;
 }
 
 .app-button--primary { color: var(--color-on-primary); background: var(--color-primary); }
 .app-button--primary:hover:not(:disabled) { background: var(--color-primary-hover); }
-.app-button--secondary { color: var(--color-primary); background: var(--color-primary-tint); }
+.app-button--secondary { color: var(--color-primary); background: var(--color-primary-tint); box-shadow: none; }
 .app-button--secondary:hover:not(:disabled) { background: var(--color-raised-surface); }
-.app-button--ghost { color: var(--color-primary); background: transparent; border-color: var(--color-control-border); }
+.app-button--ghost { color: var(--color-primary); background: var(--color-surface); border-color: var(--color-control-border); box-shadow: none; }
 .app-button--ghost:hover:not(:disabled) { background: var(--color-primary-tint); }
 .app-button--danger { color: var(--color-on-primary); background: var(--color-error); }
 .app-button--danger:hover:not(:disabled) { filter: brightness(0.9); }

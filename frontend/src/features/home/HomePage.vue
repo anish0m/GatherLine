@@ -140,10 +140,10 @@ onMounted(loadHome)
 </template>
 
 <style scoped>
-.home { display: grid; gap: 1.25rem; }
+.home { display: grid; gap: 1.5rem; }
 .home__header { display: flex; align-items: end; justify-content: space-between; gap: 1rem; }
 .home__eyebrow { margin: 0 0 0.35rem; color: var(--color-primary); font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-.home h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.75rem); }
+.home h1 { margin: 0; font-size: clamp(2.25rem, 5vw, 3.25rem); letter-spacing: -0.06em; }
 .home__layout { display: grid; gap: 1.5rem; }
 .home__feed, .home__rail, .home__list { display: grid; gap: 0.9rem; align-content: start; }
 .home__notice { border: 1px solid var(--color-decorative-border); border-radius: var(--radius-control); padding: 0.8rem; color: var(--color-muted); background: var(--color-raised-surface); }

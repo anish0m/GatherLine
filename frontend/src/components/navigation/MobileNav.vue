@@ -24,7 +24,7 @@ function signOut(): void {
 </template>
 
 <style scoped>
-.mobile-nav { position: fixed; z-index: 10; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--color-decorative-border); padding: 0.35rem; background: var(--color-surface); }
+.mobile-nav { position: fixed; z-index: 10; right: 0.75rem; bottom: 0.75rem; left: 0.75rem; display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--color-decorative-border); border-radius: 18px; padding: 0.4rem; background: color-mix(in srgb, var(--color-surface) 92%, transparent); box-shadow: var(--shadow-card); backdrop-filter: blur(14px); }
 .mobile-nav a, .mobile-nav button { min-height: 44px; border: 0; border-radius: var(--radius-control); color: var(--color-muted); background: transparent; text-align: center; text-decoration: none; cursor: pointer; font: inherit; font-size: 0.75rem; font-weight: 700; }
 .mobile-nav a:hover, .mobile-nav a.router-link-active, .mobile-nav button:hover { color: var(--color-primary); background: var(--color-primary-tint); }
 @media (min-width: 1024px) { .mobile-nav { display: none; } }
