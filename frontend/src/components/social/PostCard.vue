@@ -48,9 +48,10 @@ const formattedTime = computed(() => new Date(props.post.createdAt).toLocaleStri
 </template>
 
 <style scoped>
-.post-card { display: grid; gap: 0.8rem; border: 1px solid var(--color-decorative-border); border-radius: var(--radius-card); padding: 1rem; color: var(--color-text); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.post-card { display: grid; gap: 0.8rem; border: 1px solid var(--color-decorative-border); border-radius: var(--radius-card); padding: 1.15rem; color: var(--color-text); background: var(--color-surface); box-shadow: var(--shadow-soft); transition: transform var(--motion-fast) ease, box-shadow var(--motion-fast) ease; }
+.post-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card); }
 .post-card__header { display: flex; align-items: center; gap: 0.7rem; }
-.post-card__header h2 { margin: 0; font-size: 1rem; }
+.post-card__header h2 { margin: 0; font-size: 1rem; letter-spacing: -0.02em; }
 .post-card__username, .post-card__time { margin: 0.15rem 0 0; color: var(--color-muted); font-size: 0.8125rem; }
 .post-card__spacer { flex: 1; }
 .post-card__icon, .post-card__action { min-height: 40px; border: 0; border-radius: var(--radius-control); padding: 0.5rem 0.65rem; color: var(--color-muted); background: transparent; cursor: pointer; font: inherit; font-weight: 700; }

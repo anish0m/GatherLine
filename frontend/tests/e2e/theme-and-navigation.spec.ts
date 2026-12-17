@@ -11,14 +11,14 @@ async function signIn(page: Page, destination = /\/home$/): Promise<void> {
 test.describe('theme, navigation, and responsive QA', () => {
   test('switches and persists themes without horizontal overflow', async ({ page }) => {
     await signIn(page)
-    const theme = page.getByLabel('Choose color theme').first()
-    await theme.selectOption('dark')
+    const theme = page.getByRole('button', { name: 'Switch to dark mode' })
+    await theme.click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-    await expect(theme).toHaveValue('dark')
+    await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeVisible()
   })
 
   test('supports direct links, keyboard modal dismissal, settings logout, and harmless storage', async ({ page }) => {
