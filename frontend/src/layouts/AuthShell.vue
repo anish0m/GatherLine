@@ -6,7 +6,7 @@ import ThemeControl from '@/components/navigation/ThemeControl.vue'
   <div class="auth-shell">
     <header class="auth-shell__header">
       <RouterLink class="auth-shell__brand" to="/login">Gatherline</RouterLink>
-      <ThemeControl />
+      <ThemeControl compact />
     </header>
     <main class="auth-shell__main">
       <div class="auth-shell__frame">

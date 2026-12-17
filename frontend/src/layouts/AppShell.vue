@@ -10,7 +10,7 @@ import ThemeControl from '@/components/navigation/ThemeControl.vue'
     <div class="app-layout__content">
       <header class="app-layout__header">
         <RouterLink class="app-layout__brand" to="/home">Gatherline</RouterLink>
-        <ThemeControl />
+        <ThemeControl compact />
       </header>
       <main class="app-layout__main"><RouterView /></main>
     </div>
