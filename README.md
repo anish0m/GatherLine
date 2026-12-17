@@ -9,6 +9,18 @@ mvn -Dmaven.repo.local=/tmp/assessment-m2 test
 mvn -Dmaven.repo.local=/tmp/assessment-m2 spring-boot:run
 ```
 
+To build and run the backend and frontend together with Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+Open the frontend at `http://localhost:5173`. The backend API is available at
+`http://localhost:8080`, and Swagger UI is available at
+`http://localhost:8080/swagger-ui.html`. Compose stores the file-backed H2 database
+in the named `backend-data` volume. Stop with `Ctrl+C` or `docker compose down`;
+the database volume is preserved unless `docker compose down -v` is used.
+
 The server listens on `127.0.0.1:8080`. Tests use the isolated `test` profile and in-memory H2. Normal startup uses file-backed H2 at `./data/social-networking-platform`, username `sa`, with an empty password. The schema is initialized from `src/main/resources/schema.sql` and Hibernate validates it.
 
 ## Swagger UI
