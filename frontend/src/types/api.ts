@@ -39,6 +39,9 @@ export interface SocialApi {
   getPost(id: number): Promise<Post>
   getDiscoverPosts(page: number, size: number): Promise<Page<Post>>
   getSuggestedMembers(): Promise<User[]>
+  searchPeople(query: string, page: number, size: number): Promise<Page<User>>
+  searchPosts(query: string, page: number, size: number): Promise<Page<Post>>
+  getUserPosts(userId: number, page: number, size: number): Promise<Page<Post>>
   createPost(text: string): Promise<Post>
   updatePost(id: number, text: string): Promise<Post>
   deletePost(id: number): Promise<void>

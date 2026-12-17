@@ -8,6 +8,8 @@ import LoginPage from '@/features/auth/LoginPage.vue'
 import RegisterPage from '@/features/auth/RegisterPage.vue'
 import HomePage from '@/features/home/HomePage.vue'
 import PostDetailPage from '@/features/posts/PostDetailPage.vue'
+import ExplorePage from '@/features/explore/ExplorePage.vue'
+import ProfilePage from '@/features/profile/ProfilePage.vue'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -34,13 +36,13 @@ const routes: RouteRecordRaw[] = [
     path: '/explore',
     component: AppShell,
     meta: { requiresAuth: true },
-    children: [{ path: '', name: 'explore', component: RoutePlaceholder, meta: { label: 'Explore' } }],
+    children: [{ path: '', name: 'explore', component: ExplorePage, meta: { label: 'Explore' } }],
   },
   {
     path: '/u/:id',
     component: AppShell,
     meta: { requiresAuth: true },
-    children: [{ path: '', name: 'profile', component: RoutePlaceholder, meta: { label: 'Profile' } }],
+    children: [{ path: '', name: 'profile', component: ProfilePage, meta: { label: 'Profile' } }],
   },
   {
     path: '/posts/:id',

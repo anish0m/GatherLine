@@ -35,6 +35,15 @@ export function createLiveAdapter(options: LiveAdapterOptions): SocialApi {
     async getSuggestedMembers() {
       throw new ApiError(501, 'Connected suggestions require a verified member-discovery endpoint.')
     },
+    async searchPeople() {
+      throw new ApiError(501, 'Connected people search requires a verified member-search endpoint.')
+    },
+    async searchPosts() {
+      throw new ApiError(501, 'Connected post search requires a verified public post-search endpoint.')
+    },
+    async getUserPosts() {
+      throw new ApiError(501, 'Connected profile history requires a verified member-posts endpoint.')
+    },
     createPost(text: string) {
       return client.request<Post>('/posts', { method: 'POST', body: { text } })
     },

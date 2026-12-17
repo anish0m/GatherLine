@@ -95,7 +95,8 @@ export function createDemoAdapter(): SocialApi {
       return user
     },
     async getUser(id: number) {
-      return findUser(id)
+      const user = findUser(id)
+      return { ...user, email: user.id === currentUserId ? user.email : undefined, followedByMe: user.id !== currentUserId && follows.has(`${currentUserId}:${user.id}`) }
     },
     async getPost(id: number) {
       return decoratePost(findPost(id))
@@ -182,6 +183,23 @@ export function createDemoAdapter(): SocialApi {
       return users
         .filter((user) => user.id !== currentUserId && !follows.has(`${currentUserId}:${user.id}`))
         .map((user) => ({ ...user, followedByMe: false }))
+    },
+    async searchPeople(query: string, pageNumber: number, size: number) {
+      const normalized = query.trim().toLowerCase()
+      const matching = users
+        .filter((user) => `${user.name} ${user.username}`.toLowerCase().includes(normalized))
+        .map((user) => ({ ...user, email: user.id === currentUserId ? user.email : undefined, followedByMe: user.id !== currentUserId && follows.has(`${currentUserId}:${user.id}`) }))
+      return page(matching.slice(pageNumber * size, (pageNumber + 1) * size), pageNumber, size, matching.length)
+    },
+    async searchPosts(query: string, pageNumber: number, size: number) {
+      const normalized = query.trim().toLowerCase()
+      const matching = posts.filter((post) => `${post.text} ${findUser(post.authorId).name} ${findUser(post.authorId).username}`.toLowerCase().includes(normalized)).sort(sortPosts).map(decoratePost)
+      return page(matching.slice(pageNumber * size, (pageNumber + 1) * size), pageNumber, size, matching.length)
+    },
+    async getUserPosts(userId: number, pageNumber: number, size: number) {
+      findUser(userId)
+      const matching = posts.filter((post) => post.authorId === userId).sort(sortPosts).map(decoratePost)
+      return page(matching.slice(pageNumber * size, (pageNumber + 1) * size), pageNumber, size, matching.length)
     },
     async getSummary(userId: number): Promise<ProfileSummary> {
       findUser(userId)
