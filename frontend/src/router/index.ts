@@ -4,6 +4,8 @@ import { useSessionStore } from '@/stores/sessionStore'
 import AppShell from '@/layouts/AppShell.vue'
 import AuthShell from '@/layouts/AuthShell.vue'
 import RoutePlaceholder from '@/pages/RoutePlaceholder.vue'
+import LoginPage from '@/features/auth/LoginPage.vue'
+import RegisterPage from '@/features/auth/RegisterPage.vue'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -13,12 +15,12 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/login',
     component: AuthShell,
-    children: [{ path: '', name: 'login', component: RoutePlaceholder, meta: { label: 'Sign in' } }],
+    children: [{ path: '', name: 'login', component: LoginPage, meta: { label: 'Sign in' } }],
   },
   {
     path: '/register',
     component: AuthShell,
-    children: [{ path: '', name: 'register', component: RoutePlaceholder, meta: { label: 'Create your account' } }],
+    children: [{ path: '', name: 'register', component: RegisterPage, meta: { label: 'Create your account' } }],
   },
   {
     path: '/home',

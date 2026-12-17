@@ -1,4 +1,4 @@
-import type { BasicCredentials, RegistrationInput, SocialApi } from '@/types/api'
+import { ApiError, type BasicCredentials, type RegistrationInput, type SocialApi } from '@/types/api'
 import type { Comment, Page, Post, ProfileSummary, User } from '@/types/domain'
 
 import { HttpClient, type FetchLike } from './httpClient'
@@ -15,6 +15,10 @@ export function createLiveAdapter(options: LiveAdapterOptions): SocialApi {
     mode: 'connected',
     setCredentials(credentials: BasicCredentials | null) {
       client.setCredentials(credentials)
+    },
+    async authenticate(credentials: BasicCredentials) {
+      client.setCredentials(credentials)
+      throw new ApiError(501, 'Connected browser authentication requires a backend session endpoint.')
     },
     register(input: RegistrationInput) {
       return client.request<User>('/users', { method: 'POST', body: input })

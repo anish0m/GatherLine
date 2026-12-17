@@ -33,6 +33,7 @@ export class ApiError extends Error {
 export interface SocialApi {
   readonly mode: AppMode
   setCredentials(credentials: BasicCredentials | null): void
+  authenticate(credentials: BasicCredentials): Promise<User>
   register(input: RegistrationInput): Promise<User>
   getUser(id: number): Promise<User>
   createPost(text: string): Promise<Post>

@@ -23,6 +23,7 @@ export function createDemoAdapter(): SocialApi {
   const follows = new Set(['1:2'])
   const likes = new Set(['1:1', '2:1', '1:2'])
   let credentials: BasicCredentials | null = null
+  const passwords = new Map<string, string>([['demo', 'demo1234'], ['alex', 'alex1234']])
 
   const findUser = (id: number): User => {
     const user = users.find((item) => item.id === id)
@@ -65,6 +66,13 @@ export function createDemoAdapter(): SocialApi {
         if (matchingUser) currentUserId = matchingUser.id
       }
     },
+    async authenticate(value: BasicCredentials) {
+      const user = users.find((item) => item.username === value.username || item.email === value.username)
+      if (!user || passwords.get(user.username) !== value.password) throw new ApiError(401, 'Invalid credentials')
+      currentUserId = user.id
+      credentials = value
+      return user
+    },
     async register(input: RegistrationInput) {
       if (users.some((user) => user.email === input.email || user.username === input.username)) {
         throw new ApiError(409, 'Email or username is already registered')
@@ -73,6 +81,7 @@ export function createDemoAdapter(): SocialApi {
       users.push(user)
       currentUserId = user.id
       credentials = { username: input.username, password: input.password }
+      passwords.set(user.username, input.password)
       return user
     },
     async getUser(id: number) {
