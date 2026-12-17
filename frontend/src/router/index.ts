@@ -6,6 +6,8 @@ import AuthShell from '@/layouts/AuthShell.vue'
 import RoutePlaceholder from '@/pages/RoutePlaceholder.vue'
 import LoginPage from '@/features/auth/LoginPage.vue'
 import RegisterPage from '@/features/auth/RegisterPage.vue'
+import HomePage from '@/features/home/HomePage.vue'
+import PostDetailPage from '@/features/posts/PostDetailPage.vue'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -26,7 +28,7 @@ const routes: RouteRecordRaw[] = [
     path: '/home',
     component: AppShell,
     meta: { requiresAuth: true },
-    children: [{ path: '', name: 'home', component: RoutePlaceholder, meta: { label: 'Home' } }],
+    children: [{ path: '', name: 'home', component: HomePage, meta: { label: 'Home' } }],
   },
   {
     path: '/explore',
@@ -44,7 +46,7 @@ const routes: RouteRecordRaw[] = [
     path: '/posts/:id',
     component: AppShell,
     meta: { requiresAuth: true },
-    children: [{ path: '', name: 'post-detail', component: RoutePlaceholder, meta: { label: 'Post detail' } }],
+    children: [{ path: '', name: 'post-detail', component: PostDetailPage, meta: { label: 'Post detail' } }],
   },
   {
     path: '/settings',

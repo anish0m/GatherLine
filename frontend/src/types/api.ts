@@ -36,6 +36,9 @@ export interface SocialApi {
   authenticate(credentials: BasicCredentials): Promise<User>
   register(input: RegistrationInput): Promise<User>
   getUser(id: number): Promise<User>
+  getPost(id: number): Promise<Post>
+  getDiscoverPosts(page: number, size: number): Promise<Page<Post>>
+  getSuggestedMembers(): Promise<User[]>
   createPost(text: string): Promise<Post>
   updatePost(id: number, text: string): Promise<Post>
   deletePost(id: number): Promise<void>

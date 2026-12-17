@@ -26,6 +26,15 @@ export function createLiveAdapter(options: LiveAdapterOptions): SocialApi {
     getUser(id: number) {
       return client.request<User>(`/users/${id}`)
     },
+    async getPost() {
+      throw new ApiError(501, 'Connected post detail requires a verified GET /posts/{id} endpoint.')
+    },
+    async getDiscoverPosts() {
+      throw new ApiError(501, 'Connected discovery requires a verified public post-list endpoint.')
+    },
+    async getSuggestedMembers() {
+      throw new ApiError(501, 'Connected suggestions require a verified member-discovery endpoint.')
+    },
     createPost(text: string) {
       return client.request<Post>('/posts', { method: 'POST', body: { text } })
     },

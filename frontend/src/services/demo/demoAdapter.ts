@@ -4,7 +4,7 @@ import type { Comment, Page, Post, ProfileSummary, User } from '@/types/domain'
 const now = '2026-12-17T00:00:00Z'
 
 export function createDemoAdapter(): SocialApi {
-  let nextUserId = 3
+  let nextUserId = 4
   let nextPostId = 3
   let nextCommentId = 2
   let currentUserId = 1
@@ -12,6 +12,7 @@ export function createDemoAdapter(): SocialApi {
   const users: User[] = [
     { id: 1, name: 'Demo Member', username: 'demo', email: 'demo@gatherline.test', avatarColor: '#A5A8FF' },
     { id: 2, name: 'Alex Rivera', username: 'alex', email: 'alex@gatherline.test', avatarColor: '#B6B3FF' },
+    { id: 3, name: 'Sana Chowdhury', username: 'sana', email: 'sana@gatherline.test', avatarColor: '#CAC7FF' },
   ]
   const posts: Post[] = [
     { id: 1, authorId: 2, author: users[1], text: 'Welcome to Gatherline.', createdAt: now, likeCount: 2, commentCount: 1 },
@@ -49,12 +50,21 @@ export function createDemoAdapter(): SocialApi {
 
   const currentUser = () => findUser(currentUserId)
 
-  const page = <T>(content: T[], pageNumber: number, size: number): Page<T> => ({
+  const decoratePost = (post: Post): Post => ({
+    ...post,
+    author: findUser(post.authorId),
+    likeCount: [...likes].filter((key) => key.endsWith(`:${post.id}`)).length,
+    commentCount: comments.filter((comment) => comment.postId === post.id).length,
+    likedByMe: likes.has(`${currentUserId}:${post.id}`),
+    isMine: post.authorId === currentUserId,
+  })
+
+  const page = <T>(content: T[], pageNumber: number, size: number, totalElements = content.length): Page<T> => ({
     content,
     page: pageNumber,
     size,
-    totalElements: content.length,
-    totalPages: content.length === 0 ? 0 : Math.ceil(content.length / size),
+    totalElements,
+    totalPages: totalElements === 0 ? 0 : Math.ceil(totalElements / size),
   })
 
   return {
@@ -86,6 +96,9 @@ export function createDemoAdapter(): SocialApi {
     },
     async getUser(id: number) {
       return findUser(id)
+    },
+    async getPost(id: number) {
+      return decoratePost(findPost(id))
     },
     async createPost(text: string) {
       const author = currentUser()
@@ -158,8 +171,17 @@ export function createDemoAdapter(): SocialApi {
     },
     async getFeed(pageNumber: number, size: number) {
       const followedIds = [...follows].filter((key) => key.startsWith(`${currentUserId}:`)).map((key) => Number(key.split(':')[1]))
-      const matching = posts.filter((post) => followedIds.includes(post.authorId)).sort(sortPosts)
-      return page(matching.slice(pageNumber * size, (pageNumber + 1) * size), pageNumber, size)
+      const matching = posts.filter((post) => followedIds.includes(post.authorId)).sort(sortPosts).map(decoratePost)
+      return page(matching.slice(pageNumber * size, (pageNumber + 1) * size), pageNumber, size, matching.length)
+    },
+    async getDiscoverPosts(pageNumber: number, size: number) {
+      const matching = [...posts].sort(sortPosts).map(decoratePost)
+      return page(matching.slice(pageNumber * size, (pageNumber + 1) * size), pageNumber, size, matching.length)
+    },
+    async getSuggestedMembers() {
+      return users
+        .filter((user) => user.id !== currentUserId && !follows.has(`${currentUserId}:${user.id}`))
+        .map((user) => ({ ...user, followedByMe: false }))
     },
     async getSummary(userId: number): Promise<ProfileSummary> {
       findUser(userId)
@@ -171,7 +193,7 @@ export function createDemoAdapter(): SocialApi {
       }
     },
     async getPopularPosts() {
-      return [...posts].sort((left, right) => {
+      return [...posts].map(decoratePost).sort((left, right) => {
         const countDifference = (right.likeCount ?? 0) - (left.likeCount ?? 0)
         return countDifference || right.id - left.id
       }).slice(0, 5)
