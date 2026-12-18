@@ -18,7 +18,7 @@ export function createLiveAdapter(options: LiveAdapterOptions): SocialApi {
     },
     async authenticate(credentials: BasicCredentials) {
       client.setCredentials(credentials)
-      throw new ApiError(501, 'Connected browser authentication requires a backend session endpoint.')
+      return client.request<User>('/users/me')
     },
     register(input: RegistrationInput) {
       return client.request<User>('/users', { method: 'POST', body: input })

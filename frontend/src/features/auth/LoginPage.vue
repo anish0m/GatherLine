@@ -32,8 +32,8 @@ async function submit(): Promise<void> {
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/home'
     await router.push(redirect)
   } catch (error) {
-    submitError.value = error instanceof ApiError && error.status === 501
-      ? error.message
+    submitError.value = error instanceof ApiError && error.status === 401
+      ? 'Incorrect username/email or password.'
       : 'We could not sign you in with those credentials.'
   } finally {
     isSubmitting.value = false

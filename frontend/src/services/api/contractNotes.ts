@@ -25,7 +25,6 @@ export const verifiedBackendContract = {
     'DELETE /comments/{id}',
   ],
   unsupportedInConnectedMode: [
-    'browser login/session creation',
     'GET /posts/{id}',
     'public discovery post list',
     'member suggestions',

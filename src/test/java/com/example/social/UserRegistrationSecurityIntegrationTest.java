@@ -122,6 +122,19 @@ class UserRegistrationSecurityIntegrationTest {
     }
 
     @Test
+    void authenticatedCurrentUserLookupSupportsUsernameAndEmailCredentials() throws Exception {
+        register("alice@example.test", "alice");
+
+        mockMvc.perform(get("/users/me").with(httpBasic("alice", "Password123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("alice"));
+
+        mockMvc.perform(get("/users/me").with(httpBasic("alice@example.test", "Password123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("alice"));
+    }
+
+    @Test
     void mutationGuardRejectsMissingHeaderAndOriginWithoutPersistingChanges() throws Exception {
         register("alice@example.test", "alice");
 

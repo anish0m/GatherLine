@@ -13,7 +13,7 @@ interface ServiceFactoryOptions {
 
 export function createSocialApi(options: ServiceFactoryOptions = {}): SocialApi {
   const mode = options.mode ?? import.meta.env.VITE_APP_MODE ?? 'demo'
-  const baseUrl = options.baseUrl ?? import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8080'
+  const baseUrl = options.baseUrl ?? import.meta.env.VITE_API_BASE_URL ?? '/api'
 
   if (mode === 'connected') {
     return createLiveAdapter({ baseUrl, fetchImpl: options.fetchImpl })

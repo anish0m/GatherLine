@@ -61,6 +61,7 @@ public class UserService implements UserDetailsService {
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = userRepository.findByUsername(username)
+                .or(() -> userRepository.findByEmail(username))
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         return org.springframework.security.core.userdetails.User
@@ -68,5 +69,14 @@ public class UserService implements UserDetailsService {
                 .password(user.getPasswordHash())
                 .authorities("USER")
                 .build();
+    }
+
+    @Transactional(readOnly = true)
+    public PublicUserResponse findCurrentUser(String username) {
+        User user = userRepository.findByUsername(username)
+                .or(() -> userRepository.findByEmail(username))
+                .orElseThrow(() -> new UserNotFoundException(username));
+
+        return new PublicUserResponse(user.getId(), user.getName(), user.getUsername());
     }
 }

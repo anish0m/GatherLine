@@ -18,10 +18,10 @@ The default mode is `demo`, which uses coherent in-memory fictional data. To cal
 
 ```dotenv
 VITE_APP_MODE=connected
-VITE_API_BASE_URL=http://127.0.0.1:8080
+VITE_API_BASE_URL=/api
 ```
 
-The backend uses stateless HTTP Basic authentication. Registration is supported from the browser, but it does not create a browser session; connected-mode sign-in remains unavailable until a verified session endpoint exists. The frontend keeps Basic credentials only in memory for the current adapter and clears them on sign-out; it never writes credentials to storage.
+The backend uses stateless HTTP Basic authentication. Connected-mode sign-in verifies the supplied credentials through the authenticated current-user endpoint and keeps Basic credentials only in memory for the current adapter; it never writes credentials to storage. Registration routes to sign-in after the account is created.
 
 Every connected mutation sends `X-Requested-With: REST-Client`, which is required by the backend mutation guard. If the frontend is served from another origin, configure a same-origin reverse proxy or deployment rewrite to the backend; the backend currently disables CORS.
 
@@ -53,6 +53,6 @@ The final review was run from `frontend/` with the selected mode `VITE_APP_MODE=
 
 The supplied Task 1–12 implementation screenshots were reviewed during the handoff, including the final Task 12 checklist and the responsive/Swagger evidence supplied in the project conversation. No screenshot exposed a frontend defect requiring a code change.
 
-The backend remains stateless HTTP Basic authentication, so connected mode has no browser login/session creation flow. The backend also does not expose verified endpoints for post detail, discovery/search, suggestions, member post history, connection lists, password changes, or profile editing; connected mode labels those capabilities unavailable. Backend CORS remains disabled, so a same-origin reverse proxy or deployment rewrite is required when the frontend is served separately. These limitations are documented and are not silently mocked in connected mode.
+The backend remains stateless HTTP Basic authentication. Connected mode supports browser signup/sign-in through the same-origin API proxy, while post detail, discovery/search, suggestions, member post history, connection lists, password changes, and profile editing remain unavailable where the backend has no verified endpoint. These limitations are documented and are not silently mocked in connected mode.
 
 The backend regression suite remains separately runnable with `mvn test` from the repository root. No Git operations were performed.
